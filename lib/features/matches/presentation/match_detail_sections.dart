@@ -61,6 +61,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
   final _offsets = <_Section, double>{};
 
   Map<String, dynamic>? _item;
+  Map<String, dynamic>? _score;
   List<Map<String, dynamic>> _competitions = [];
 
   bool _loading = false;
@@ -101,6 +102,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
 
     try {
       final data = await _repo.detail(widget.id);
+      final score = await _repo.score(widget.id);
 
       if (!mounted || request != _request) {
         return;
@@ -114,6 +116,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
 
       setState(() {
         _item = item;
+        _score = score;
         _competitions = competitions;
         _canManage = data['can_manage'] == true;
       });
@@ -224,7 +227,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
     final text = value?.toString().trim();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -366,7 +369,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
         : _groups[_group].map((section) => section.label).toList();
 
     return SizedBox(
-      height: 48,
+      height: 36,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -374,9 +377,15 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
           children: List.generate(
             labels.length,
             (index) => Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
-                label: Text(labels[index]),
+                label: Text(
+                  labels[index],
+                  style: const TextStyle(fontSize: 13),
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 selected: index == (main ? _group : _subIndices[_group]),
                 onSelected: _loading || _switching
                     ? null
@@ -434,6 +443,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
                   constraints.maxHeight < 440 ||
                   MediaQuery.viewInsetsOf(context).bottom > 0;
               final section = _section;
+              final resultLabel = matchResultLabel(item['status'], _score);
 
               return AbsorbPointer(
                 absorbing: _loading || _switching,
@@ -441,7 +451,7 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+                      padding: const EdgeInsets.fromLTRB(12, 2, 8, 0),
                       child: Row(
                         children: [
                           Expanded(
@@ -449,9 +459,27 @@ class _SectionedMatchDetailState extends State<SectionedMatchDetail> {
                               'Contro ${item['opponent_name']}',
                               maxLines: compact ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleLarge,
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
+                          if (resultLabel != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Text(
+                                resultLabel,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: item['status'] == 'scheduled'
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                    ),
+                              ),
+                            ),
                           if (_editGuard.hasPending)
                             const Tooltip(
                               message:
@@ -624,7 +652,7 @@ class _SectionScrollState extends State<_SectionScroll> {
           controller: _scroll,
           child: SingleChildScrollView(
             controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: widget.child,
           ),

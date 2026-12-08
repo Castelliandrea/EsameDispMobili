@@ -153,7 +153,7 @@ class _TacticalFormationsPageState extends State<TacticalFormationsPage> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Portiere in basso · direzione di attacco verso l’alto. Nessun giocatore assegnato in questa fase.',
+              'Portiere in basso · direzione di attacco verso l’alto. I giocatori si assegnano dalla formazione di ogni partita.',
             ),
           ],
         ),

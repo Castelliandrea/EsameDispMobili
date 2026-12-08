@@ -36,7 +36,6 @@ class _RosterPageState extends State<RosterPage> {
   @override
   void didUpdateWidget(covariant RosterPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-
     if (oldWidget.seasonId != widget.seasonId) {
       _load();
     }
@@ -44,7 +43,6 @@ class _RosterPageState extends State<RosterPage> {
 
   Future<void> _load() async {
     final ticket = ++_loadId;
-
     setState(() {
       _loading = true;
       _error = null;
@@ -57,9 +55,7 @@ class _RosterPageState extends State<RosterPage> {
         params: {'p_season_id': widget.seasonId},
       );
 
-      if (!mounted || ticket != _loadId) {
-        return;
-      }
+      if (!mounted || ticket != _loadId) return;
 
       final players = (data as List)
           .map((item) => Map<String, dynamic>.from(item as Map))
@@ -70,13 +66,11 @@ class _RosterPageState extends State<RosterPage> {
       });
     } catch (error) {
       debugPrint('Caricamento rosa: $error');
-
       if (mounted && ticket == _loadId) {
         setState(() {
           _error =
-              'Rosa non disponibile. '
-              'Controlla la connessione, il tuo incarico '
-              'e riprova tra qualche istante.';
+              'Rosa non disponibile. Controlla la connessione, '
+              'il tuo incarico e riprova tra qualche istante.';
         });
       }
     } finally {
@@ -92,175 +86,48 @@ class _RosterPageState extends State<RosterPage> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        return _PlayerDialog(seasonId: widget.seasonId);
-      },
+      builder: (context) => _PlayerDialog(seasonId: widget.seasonId),
     );
-
-    if (saved == true && mounted) {
-      await _load();
-    }
+    if (saved == true && mounted) await _load();
   }
 
   Future<void> _addExisting() async {
     final saved = await showExistingPlayerDialog(context, widget.seasonId);
-
-    if (saved == true && mounted) {
-      await _load();
-    }
+    if (saved == true && mounted) await _load();
   }
 
   Future<void> _openDetail(Map<String, dynamic> player) async {
     await showPlayerDetailDialog(context, player['season_player_id'] as String);
-
-    if (mounted) {
-      await _load();
-    }
-  }
-
-  String _value(dynamic value) {
-    return value?.toString() ?? '—';
-  }
-
-  String _rating(dynamic value) {
-    if (value is num) {
-      return value.toStringAsFixed(2);
-    }
-
-    return '—';
-  }
-
-  String _percentage(dynamic value) {
-    if (value is num) {
-      return '${value.toStringAsFixed(1)}%';
-    }
-
-    return '—';
-  }
-
-  String _foot(dynamic value) {
-    return switch (value) {
-      'right' => 'Destro',
-      'left' => 'Sinistro',
-      'both' => 'Ambidestro',
-      _ => '—',
-    };
-  }
-
-  String _status(dynamic value) {
-    return switch (value) {
-      'active' => 'Attivo',
-      'left' => 'Uscito',
-      'injured' => 'Infortunato',
-      'suspended' => 'Squalificato',
-      'loan' => 'Prestito',
-      _ => _value(value),
-    };
-  }
-
-  String _date(dynamic value) {
-    final date = DateTime.tryParse(value?.toString() ?? '');
-
-    if (date == null) {
-      return '—';
-    }
-
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-
-    return '$day/$month/${date.year}';
-  }
-
-  Widget _statChip({required String label, required String value}) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        '$label: $value',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-    );
+    if (mounted) await _load();
   }
 
   Widget _mobileCard(Map<String, dynamic> player) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
       child: InkWell(
         onTap: () => _openDetail(player),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  RosterRoleBadge(player: player),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '${player['last_name']} ${player['first_name']}',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
+              RosterRoleBadge(player: player, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${player['last_name']} ${player['first_name']}',
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const SizedBox(height: 12),
-              Text('Nascita: ${_date(player['birth_date'])}'),
-              const SizedBox(height: 4),
               Text(
-                'Piede: ${_foot(player['preferred_foot'])}'
-                ' · ${_status(player['status'])}',
+                '#${player['shirt_number'] ?? '—'}',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 8),
-
-              PlayerRolesSummary(player: player),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _statChip(
-                    label: 'Presenze',
-                    value: _value(player['appearances']),
-                  ),
-                  _statChip(label: 'Gol', value: _value(player['goals'])),
-                  _statChip(label: 'Assist', value: _value(player['assists'])),
-                  _statChip(
-                    label: 'Ammonizioni',
-                    value: _value(player['yellow_cards']),
-                  ),
-                  _statChip(
-                    label: 'Espulsioni',
-                    value: _value(player['red_cards']),
-                  ),
-                  _statChip(
-                    label: 'Media voto',
-                    value: _rating(player['average_rating']),
-                  ),
-                  Tooltip(
-                    message:
-                        'Partecipazione agli allenamenti consuntivati.\n'
-                        'Presenti: '
-                        '${_value(player['training_present'])}\n'
-                        'Registrati: '
-                        '${_value(player['training_recorded'])}\n'
-                        'Previsti: '
-                        '${_value(player['training_eligible'])}',
-                    child: _statChip(
-                      label: 'Allenamenti',
-                      value: _percentage(player['training_attendance_pct']),
-                    ),
-                  ),
-                ],
-              ),
+              const Icon(Icons.chevron_right, size: 20),
             ],
           ),
         ),
@@ -274,25 +141,34 @@ class _RosterPageState extends State<RosterPage> {
 
     if (_loading) {
       return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text('Caricamento rosa…', style: theme.textTheme.titleMedium),
+          ],
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 20),
-              Text(
-                'Caricamento rosa…',
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
+              Icon(Icons.error_outline, size: 40, color: colors.error),
+              const SizedBox(height: 12),
+              Text('Rosa non disponibile', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              Text(
-                'Recupero dei giocatori della stagione selezionata.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Riprova'),
               ),
             ],
           ),
@@ -300,112 +176,39 @@ class _RosterPageState extends State<RosterPage> {
       );
     }
 
-    if (_error != null) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: colors.error),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Rosa non disponibile',
-                      style: theme.textTheme.titleLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: theme.textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      onPressed: _load,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Riprova'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     if (visible.isEmpty) {
       final rosterIsEmpty = _players.isEmpty;
-
       return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: colors.primaryContainer,
-                      foregroundColor: colors.onPrimaryContainer,
-                      child: Icon(
-                        rosterIsEmpty
-                            ? Icons.groups_outlined
-                            : Icons.search_off_outlined,
-                        size: 34,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      rosterIsEmpty
-                          ? 'La rosa è ancora vuota'
-                          : 'Nessun giocatore trovato',
-                      style: theme.textTheme.titleLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      rosterIsEmpty
-                          ? 'Usa “Nuovo giocatore” per creare una persona '
-                                'non ancora presente nella società, oppure '
-                                'il pulsante in alto per aggiungere '
-                                'un giocatore esistente.'
-                          : 'Prova a modificare il nome cercato oppure '
-                                'ad azzerare i filtri di ruolo e stato.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    if (!rosterIsEmpty &&
-                        (_roleFilter.isNotEmpty ||
-                            _statusFilter.isNotEmpty)) ...[
-                      const SizedBox(height: 20),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            _roleFilter = '';
-                            _statusFilter = '';
-                          });
-                        },
-                        icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text('Azzera ruolo e stato'),
-                      ),
-                    ],
-                  ],
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                rosterIsEmpty
+                    ? Icons.groups_outlined
+                    : Icons.search_off_outlined,
+                size: 40,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                rosterIsEmpty
+                    ? 'La rosa è ancora vuota'
+                    : 'Nessun giocatore trovato',
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                rosterIsEmpty
+                    ? 'Usa “Nuovo giocatore” per crearne uno nuovo.'
+                    : 'Prova a modificare la ricerca o azzerare i filtri.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
-            ),
+            ],
           ),
         ),
       );
@@ -416,17 +219,12 @@ class _RosterPageState extends State<RosterPage> {
         if (constraints.maxWidth < 1100) {
           return RosterGroupedMobileList(
             players: visible,
-            itemBuilder: (player) {
-              return _mobileCard(player);
-            },
+            itemBuilder: (player) => _mobileCard(player),
           );
         }
-
         return RosterDesktopTable(
           players: visible,
-          onOpen: (player) {
-            _openDetail(player);
-          },
+          onOpen: (player) => _openDetail(player),
         );
       },
     );
@@ -464,61 +262,56 @@ class _RosterPageState extends State<RosterPage> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Cerca per nome o cognome',
-                  prefixIcon: Icon(Icons.search),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _query = value.trim().toLowerCase();
-                  });
-                },
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        hintText: 'Cerca nome o cognome',
+                        prefixIcon: Icon(Icons.search, size: 20),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _query = value.trim().toLowerCase();
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: RosterFilters(
+                      players: _players,
+                      roleFilter: _roleFilter,
+                      statusFilter: _statusFilter,
+                      onRoleChanged: (value) =>
+                          setState(() => _roleFilter = value),
+                      onStatusChanged: (value) =>
+                          setState(() => _statusFilter = value),
+                      onReset: () => setState(() {
+                        _roleFilter = '';
+                        _statusFilter = '';
+                      }),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-
-              RosterFilters(
-                players: _players,
-                roleFilter: _roleFilter,
-                statusFilter: _statusFilter,
-                onRoleChanged: (value) {
-                  setState(() {
-                    _roleFilter = value;
-                  });
-                },
-                onStatusChanged: (value) {
-                  setState(() {
-                    _statusFilter = value;
-                  });
-                },
-                onReset: () {
-                  setState(() {
-                    _roleFilter = '';
-                    _statusFilter = '';
-                  });
-                },
-              ),
-
-              const SizedBox(height: 12),
-
+              const SizedBox(height: 6),
               Text(
-                'Statistiche della stagione selezionata'
-                ' · — = dato non disponibile'
-                ' · Tocca un giocatore per aprire la scheda.',
-                style: Theme.of(context).textTheme.bodySmall,
+                'Visualizzati: ${visible.length} su ${_players.length}',
+                style: Theme.of(context).textTheme.labelSmall,
               ),
-              const SizedBox(height: 12),
-              if (!_loading && _error == null) ...[
-                Text(
-                  'Visualizzati: ${visible.length} su ${_players.length}',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 12),
-              ],
+              const SizedBox(height: 4),
               Expanded(child: _buildContent(visible)),
             ],
           ),
@@ -530,7 +323,6 @@ class _RosterPageState extends State<RosterPage> {
 
 class _PlayerDialog extends StatefulWidget {
   const _PlayerDialog({required this.seasonId});
-
   final String seasonId;
 
   @override
@@ -539,14 +331,12 @@ class _PlayerDialog extends StatefulWidget {
 
 class _PlayerDialogState extends State<_PlayerDialog> {
   final _form = GlobalKey<FormState>();
-
   final _first = TextEditingController();
   final _last = TextEditingController();
   final _number = TextEditingController();
 
   String? _foot;
   String? _error;
-
   DateTime? _birth;
   bool _saving = false;
 
@@ -560,14 +350,9 @@ class _PlayerDialogState extends State<_PlayerDialog> {
 
   String _formattedBirthDate() {
     final date = _birth;
-
-    if (date == null) {
-      return 'Data di nascita (facoltativa)';
-    }
-
+    if (date == null) return 'Data di nascita (facoltativa)';
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
-
     return '$day/$month/${date.year}';
   }
 
@@ -578,19 +363,13 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
     );
-
     if (date != null && mounted) {
-      setState(() {
-        _birth = date;
-      });
+      setState(() => _birth = date);
     }
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.currentState!.validate()) {
-      return;
-    }
-
+    if (_saving || !_form.currentState!.validate()) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -608,27 +387,20 @@ class _PlayerDialogState extends State<_PlayerDialog> {
           'p_shirt_number': int.tryParse(_number.text.trim()),
         },
       );
-
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
+      if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       debugPrint('Inserimento rosa: $error');
-
       if (mounted) {
         setState(() {
           _error =
-              'Salvataggio non confermato. '
-              'Verifica permessi e connessione. '
-              'Prima di riprovare, controlla la rosa '
+              'Salvataggio non confermato. Verifica permessi e '
+              'connessione. Prima di riprovare, controlla la rosa '
               'per evitare duplicati.';
         });
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _saving = false;
-        });
+        setState(() => _saving = false);
       }
     }
   }
@@ -641,7 +413,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         title: const Text('Nuovo giocatore'),
         content: SingleChildScrollView(
           child: SizedBox(
-            width: 440,
+            width: 400,
             child: Form(
               key: _form,
               child: Column(
@@ -649,40 +421,32 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Usa questa funzione solo per una persona '
-                    'non ancora presente nella società.',
+                    'Usa questa funzione solo per una persona non ancora '
+                    'presente nella società.',
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _first,
                     enabled: !_saving,
                     maxLength: 100,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Nome'),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Campo obbligatorio';
-                      }
-
-                      return null;
-                    },
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Campo obbligatorio'
+                        : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   TextFormField(
                     controller: _last,
                     enabled: !_saving,
                     maxLength: 100,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Cognome'),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Campo obbligatorio';
-                      }
-
-                      return null;
-                    },
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Campo obbligatorio'
+                        : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: _saving ? null : _chooseBirthDate,
                     icon: const Icon(Icons.calendar_month_outlined),
@@ -692,14 +456,10 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                     TextButton(
                       onPressed: _saving
                           ? null
-                          : () {
-                              setState(() {
-                                _birth = null;
-                              });
-                            },
+                          : () => setState(() => _birth = null),
                       child: const Text('Rimuovi data di nascita'),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(
                       labelText: 'Piede preferito (facoltativo)',
@@ -712,13 +472,9 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                         child: Text('Ambidestro'),
                       ),
                     ],
-                    onChanged: _saving
-                        ? null
-                        : (value) {
-                            _foot = value;
-                          },
+                    onChanged: _saving ? null : (value) => _foot = value,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   TextFormField(
                     controller: _number,
                     enabled: !_saving,
@@ -727,22 +483,17 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                       labelText: 'Numero maglia (facoltativo)',
                     ),
                     validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return null;
-                      }
-
+                      if (value == null || value.trim().isEmpty) return null;
                       final number = int.tryParse(value.trim());
-
                       if (number == null || number < 1 || number > 999) {
                         return 'Inserisci un numero da 1 a 999';
                       }
-
                       return null;
                     },
                   ),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 16),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         _error!,
                         style: TextStyle(
@@ -757,11 +508,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _saving
-                ? null
-                : () {
-                    Navigator.of(context).pop(false);
-                  },
+            onPressed: _saving ? null : () => Navigator.of(context).pop(false),
             child: const Text('Annulla'),
           ),
           FilledButton(

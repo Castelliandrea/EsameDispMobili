@@ -35,6 +35,7 @@ class _MatchesPageState extends State<MatchesPage> {
 
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _competitions = [];
+  Map<String, Map<String, dynamic>> _scores = {};
 
   int _ticket = 0;
 
@@ -79,6 +80,7 @@ class _MatchesPageState extends State<MatchesPage> {
 
     try {
       final data = await _repo.list(widget.seasonId, _from, _to);
+      final scores = await _loadScores();
 
       if (mounted && ticket == _ticket) {
         setState(() {
@@ -92,6 +94,7 @@ class _MatchesPageState extends State<MatchesPage> {
 
           _canManage = data['can_manage'] == true;
           _hasMore = data['has_more'] == true;
+          _scores = scores;
 
           if (!_items.any((item) => item['id'] == _selected)) {
             _selected = null;
@@ -113,6 +116,10 @@ class _MatchesPageState extends State<MatchesPage> {
     }
   }
 
+  Future<Map<String, Map<String, dynamic>>> _loadScores() {
+    return _repo.scores(widget.seasonId, _from, _to);
+  }
+
   /// Aggiorna l'elenco dopo un salvataggio nel dettaglio, senza smontare
   /// il dettaglio né azzerare la sottoscheda selezionata.
   Future<void> _refreshListAfterDetailChange() async {
@@ -124,6 +131,7 @@ class _MatchesPageState extends State<MatchesPage> {
 
     try {
       final data = await _repo.list(widget.seasonId, _from, _to);
+      final scores = await _loadScores();
 
       if (!mounted || ticket != _ticket) {
         return;
@@ -142,6 +150,7 @@ class _MatchesPageState extends State<MatchesPage> {
         _competitions = updatedCompetitions;
         _canManage = data['can_manage'] == true;
         _hasMore = data['has_more'] == true;
+        _scores = scores;
 
         if (!_items.any((item) => item['id'] == _selected)) {
           _selected = null;
@@ -347,6 +356,7 @@ class _MatchesPageState extends State<MatchesPage> {
 
     final opponent = match['opponent_name']?.toString().trim() ?? '';
     final competition = match['competition_name']?.toString().trim() ?? '';
+    final resultLabel = matchResultLabel(match['status'], _scores[match['id']]);
 
     final statusIcon = switch (match['status']) {
       'scheduled' => Icons.schedule_outlined,
@@ -415,6 +425,20 @@ class _MatchesPageState extends State<MatchesPage> {
                       ),
                     ),
                   ),
+                  if (resultLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      resultLabel,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: match['status'] == 'scheduled'
+                            ? colors.onSurfaceVariant
+                            : (selected
+                                  ? colors.onPrimaryContainer
+                                  : colors.primary),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 8),
                   Icon(
                     selected ? Icons.check_circle : Icons.chevron_right,
@@ -517,24 +541,37 @@ class _MatchesPageState extends State<MatchesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: 8,
+                runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
                     onPressed: _loading ? null : _period,
-                    icon: const Icon(Icons.date_range),
+                    icon: const Icon(Icons.date_range, size: 18),
                     label: Text(
                       '${matchDateLabel(matchDateValue(_from))} — '
                       '${matchDateLabel(matchDateValue(_to))}',
                     ),
                   ),
                   SizedBox(
-                    width: 220,
+                    width: 140,
                     child: DropdownButtonFormField<String>(
                       key: ValueKey<String>('status_${_status}_$_filterReset'),
                       initialValue: _status,
-                      decoration: const InputDecoration(labelText: 'Stato'),
+                      isExpanded: true,
+                      isDense: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Stato',
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                      ),
                       items: const [
                         DropdownMenuItem(value: '', child: Text('Tutti')),
                         DropdownMenuItem(
@@ -564,7 +601,7 @@ class _MatchesPageState extends State<MatchesPage> {
                     ),
                   ),
                   SizedBox(
-                    width: 260,
+                    width: 170,
                     child: DropdownButtonFormField<String>(
                       key: ValueKey<String>(
                         'competition_${_competition}_'
@@ -572,8 +609,14 @@ class _MatchesPageState extends State<MatchesPage> {
                       ),
                       initialValue: _competition,
                       isExpanded: true,
+                      isDense: true,
                       decoration: const InputDecoration(
                         labelText: 'Competizione',
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                       ),
                       items: [
                         const DropdownMenuItem(value: '', child: Text('Tutte')),
@@ -598,8 +641,11 @@ class _MatchesPageState extends State<MatchesPage> {
                   ),
                   if (_canManage && !_loading)
                     TextButton.icon(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
                       onPressed: _newCompetition,
-                      icon: const Icon(Icons.emoji_events_outlined),
+                      icon: const Icon(Icons.emoji_events_outlined, size: 18),
                       label: const Text('Nuova competizione'),
                     ),
                 ],
@@ -682,8 +728,8 @@ class _MatchesPageState extends State<MatchesPage> {
 
                           return Row(
                             children: [
-                              SizedBox(width: 350, child: list),
-                              const SizedBox(width: 20),
+                              SizedBox(width: 300, child: list),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: selectedVisible
                                     ? SectionedMatchDetail(

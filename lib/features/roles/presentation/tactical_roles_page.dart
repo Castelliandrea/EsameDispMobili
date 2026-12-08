@@ -160,7 +160,7 @@ class _TacticalRolesPageState extends State<TacticalRolesPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Catalogo condiviso della società e ruoli predefiniti. Non modifica ancora i ruoli assegnati ai giocatori.',
+                    'Catalogo condiviso della società e ruoli predefiniti. I ruoli si assegnano ai giocatori dalla scheda in Rosa.',
                   ),
                   const SizedBox(height: 12),
                   TextField(

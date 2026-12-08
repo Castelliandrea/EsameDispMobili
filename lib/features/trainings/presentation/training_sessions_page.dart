@@ -74,6 +74,60 @@ class _TrainingSessionsPageState extends State<TrainingSessionsPage> {
     }
   }
 
+  Future<bool> _mayLeave() async {
+    if (!trainingDraftDirty.value) {
+      return true;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Scartare le presenze non salvate?'),
+        content: const Text(
+          'Hai modificato il registro presenze senza salvare la bozza.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Resta qui'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Scarta'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true) {
+      trainingDraftDirty.value = false;
+    }
+    return discard == true;
+  }
+
+  Future<void> _refreshQuiet() async {
+    if (_loading) {
+      return;
+    }
+    final ticket = ++_request;
+    try {
+      final d = await _repo.list(widget.seasonId, _from, _to);
+      if (!mounted || ticket != _request) {
+        return;
+      }
+      setState(() {
+        _items = (d['items'] as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        _canManage = d['can_manage'] == true;
+        _hasMore = d['has_more'] == true;
+        if (!_items.any((e) => e['id'] == _selected)) {
+          _selected = null;
+        }
+      });
+    } catch (e) {
+      debugPrint('Aggiornamento elenco allenamenti: $e');
+    }
+  }
+
   Future<void> _create() async {
     final saved = await showTrainingEditor(context, seasonId: widget.seasonId);
     if (saved == true && mounted) {
@@ -82,6 +136,9 @@ class _TrainingSessionsPageState extends State<TrainingSessionsPage> {
   }
 
   Future<void> _period() async {
+    if (!await _mayLeave() || !mounted) {
+      return;
+    }
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(1900),
@@ -108,20 +165,39 @@ class _TrainingSessionsPageState extends State<TrainingSessionsPage> {
   }
 
   Future<void> _open(Map<String, dynamic> item, bool wide) async {
+    if (wide && _selected == item['id']) {
+      return;
+    }
+    if (!await _mayLeave() || !mounted) {
+      return;
+    }
     if (wide) {
       setState(() => _selected = item['id'] as String);
       return;
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Dettaglio allenamento')),
-          body: SafeArea(
-            child: TrainingSessionDetail(
-              id: item['id'] as String,
-              onChanged: () async {
-                await _load();
-              },
+        builder: (_) => ValueListenableBuilder<bool>(
+          valueListenable: trainingDraftDirty,
+          builder: (context, dirty, child) => PopScope(
+            canPop: !dirty,
+            onPopInvokedWithResult: (didPop, result) async {
+              if (didPop) {
+                return;
+              }
+              if (await _mayLeave() && context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+            child: child!,
+          ),
+          child: Scaffold(
+            appBar: AppBar(title: const Text('Dettaglio allenamento')),
+            body: SafeArea(
+              child: TrainingSessionDetail(
+                id: item['id'] as String,
+                onChanged: _refreshQuiet,
+              ),
             ),
           ),
         ),
@@ -143,7 +219,13 @@ class _TrainingSessionsPageState extends State<TrainingSessionsPage> {
         title: const Text('Allenamenti'),
         actions: [
           IconButton(
-            onPressed: _loading ? null : _load,
+            onPressed: _loading
+                ? null
+                : () async {
+                    if (await _mayLeave()) {
+                      await _load();
+                    }
+                  },
             tooltip: 'Ricarica',
             icon: const Icon(Icons.refresh),
           ),
@@ -270,9 +352,9 @@ class _TrainingSessionsPageState extends State<TrainingSessionsPage> {
                                         ),
                                       )
                                     : TrainingSessionDetail(
-                                        key: ValueKey('${_selected}_$_request'),
+                                        key: ValueKey(_selected),
                                         id: _selected!,
-                                        onChanged: _load,
+                                        onChanged: _refreshQuiet,
                                       ),
                               ),
                             ],
@@ -316,6 +398,7 @@ class _TrainingSessionDetailState extends State<TrainingSessionDetail> {
   void didUpdateWidget(covariant TrainingSessionDetail oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
+      _item = null;
       _load();
     }
   }
@@ -323,9 +406,8 @@ class _TrainingSessionDetailState extends State<TrainingSessionDetail> {
   Future<void> _load() async {
     final ticket = ++_ticket;
     setState(() {
-      _loading = true;
+      _loading = _item == null;
       _error = null;
-      _item = null;
     });
     try {
       final d = await _repo.get(widget.id);

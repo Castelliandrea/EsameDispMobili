@@ -1,7 +1,10 @@
 import '../data/matches_repository.dart';
 import 'match_edit_guard.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'match_error_box.dart';
 
 import '../../tactics/presentation/tactical_pitch.dart';
 
@@ -17,9 +20,12 @@ class MatchLineupPanel extends StatefulWidget {
   State<MatchLineupPanel> createState() => _MatchLineupPanelState();
 }
 
-class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTracking<MatchLineupPanel> {
- @override bool get hasUnsavedMatchEdits=>_dirty;
- @override String get matchEditLabel=>'Formazione in preparazione';
+class _MatchLineupPanelState extends State<MatchLineupPanel>
+    with MatchEditTracking<MatchLineupPanel> {
+  @override
+  bool get hasUnsavedMatchEdits => _dirty;
+  @override
+  String get matchEditLabel => 'Formazione in preparazione';
   final _client = Supabase.instance.client;
   List<Map<String, dynamic>> _players = [], _formations = [], _history = [];
   Map<String, dynamic>? _formation;
@@ -68,7 +74,10 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
       _error = null;
     });
     try {
-      final raw = await matchGuardedRpc(_client,context,this,
+      final raw = await matchGuardedRpc(
+        _client,
+        context,
+        this,
         'match_lineup_get',
         params: {'p_match_id': widget.matchId},
       );
@@ -240,7 +249,10 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
       _error = null;
     });
     try {
-      await matchGuardedRpc(_client,context,this,
+      await matchGuardedRpc(
+        _client,
+        context,
+        this,
         rpc,
         params: {
           'p_match_id': widget.matchId,
@@ -352,10 +364,10 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(height: 32),
+        const Divider(height: 16),
         Text(
           'Formazione iniziale — bozza',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -384,6 +396,7 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
             ),
           ],
         ),
+        if (_error != null) MatchErrorBox(message: _error!),
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -420,24 +433,41 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
               ),
             ),
           const SizedBox(height: 12),
-          InputDecorator(
-            decoration: const InputDecoration(labelText: 'Modulo'),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: selectedId,
-                isExpanded: true,
-                hint: const Text('Seleziona un modulo'),
-                items: options
-                    .map(
-                      (f) => DropdownMenuItem(
-                        value: f['id'] as String,
-                        child: Text(f['name'], overflow: TextOverflow.ellipsis),
-                      ),
-                    )
-                    .toList(),
-                onChanged: !_canManage || _busy || _players.isEmpty
-                    ? null
-                    : _changeModule,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 220,
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Modulo',
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: selectedId,
+                    isExpanded: true,
+                    isDense: true,
+                    hint: const Text('Seleziona un modulo'),
+                    items: options
+                        .map(
+                          (f) => DropdownMenuItem(
+                            value: f['id'] as String,
+                            child: Text(
+                              f['name'],
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: !_canManage || _busy || _players.isEmpty
+                        ? null
+                        : _changeModule,
+                  ),
+                ),
               ),
             ),
           ),
@@ -515,14 +545,7 @@ class _MatchLineupPanelState extends State<MatchLineupPanel> with MatchEditTrack
             ),
           ],
         ],
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
+
         const SizedBox(height: 12),
         const Text(
           'Solo convocati attivi. Titolare in bozza non significa presenza o minuti giocati. Il modulo viene conservato come fotografia della partita.',
