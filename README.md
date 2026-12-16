@@ -1,6 +1,6 @@
 # Gestionale Calcistico
 
-**Andrea Castelli** · matricola **351276** · appello del **[data]**
+**Andrea Castelli** · matricola **351276** · appello del **11/01/2027**
 
 Un'app Flutter per lo staff tecnico di una squadra di calcio: la rosa, le partite, gli allenamenti e la preparazione tattica in un unico posto. Provata su **Android** e **Web**.
 
