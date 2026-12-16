@@ -81,4 +81,4 @@ flutter run
 
 Per la versione web: `flutter run -d chrome`.
 
-La struttura del database è in [`./schema_public.sql`](./schema_public.sql) e il diagramma delle relazioni in [`./diagramma_er.pdf`](./diagramma_er.pdf).
+La struttura del database è in [`DOCS/schema_public.sql`](DOCS/schema_public.sql) e il diagramma delle relazioni in [`DOCS/diagramma_er.pdf`](DOCS/diagramma_er.pdf).
