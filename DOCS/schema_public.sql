@@ -3119,7 +3119,7 @@ AS $function$
 declare m public.matches%rowtype;l public.match_lineup_versions%rowtype;
  v_id uuid;v_cap uuid;v_vice uuid;v_key text;v_values jsonb;v_pid uuid;v_limit integer;
  v_plan jsonb;v_players jsonb;
- v_keys text[]:=array['penalty_takers','free_for_far_right','free_for_far_left','free_for_near_right','free_for_near_left','free_against_central_wall','free_against_side_wall','corners_for_takers','corners_for_edge','corners_for_back','corners_against_marking','corners_against_post','corners_against_vertex','corners_against_edge','corners_against_high'];
+ v_keys text[]:=array['penalty_takers','free_for_far_right','free_for_far_left','free_for_near_right','free_for_near_left','free_against_central_wall','free_against_side_wall','corners_for_takers','corners_for_jumpers','corners_for_edge','corners_for_back','corners_against_marking','corners_against_post','corners_against_vertex','corners_against_edge','corners_against_high'];
 begin
  select * into m from public.matches where id=p_match_id for update;
  if not found or auth.uid() is null or not app_private.roster_allowed(m.season_id,true) then raise exception 'Scrittura piano non autorizzata' using errcode='42501';end if;
@@ -3143,7 +3143,7 @@ begin
   v_values:=coalesce(p_data->v_key,'[]'::jsonb);
   if jsonb_typeof(v_values)<>'array' then raise exception 'Sezione non valida: %',v_key using errcode='22023';end if;
   v_limit:=case v_key when 'penalty_takers' then 3 when 'free_against_central_wall' then 5
-   when 'free_against_side_wall' then 2 when 'corners_for_takers' then 2 when 'corners_for_edge' then 1
+   when 'free_against_side_wall' then 2 when 'corners_for_takers' then 2 when 'corners_for_jumpers' then 6 when 'corners_for_edge' then 1
    when 'free_for_far_right' then 1 when 'free_for_far_left' then 1 when 'free_for_near_right' then 1 when 'free_for_near_left' then 1 else 11 end;
   if jsonb_array_length(v_values)>v_limit or (select count(distinct value) from jsonb_array_elements_text(v_values))<>jsonb_array_length(v_values) then
    raise exception 'Troppi giocatori o duplicati nella sezione %',v_key using errcode='22023';end if;
@@ -3259,7 +3259,7 @@ AS $function$
 declare m public.matches%rowtype;l public.match_lineup_versions%rowtype;
  v_id uuid;v_cap uuid;v_vice uuid;v_key text;v_values jsonb;v_pid uuid;v_limit integer;
  v_plan jsonb;v_players jsonb;
- v_keys text[]:=array['penalty_takers','free_for_far_right','free_for_far_left','free_for_near_right','free_for_near_left','free_against_central_wall','free_against_side_wall','corners_for_takers','corners_for_edge','corners_for_back','corners_against_marking','corners_against_post','corners_against_vertex','corners_against_edge','corners_against_high'];
+ v_keys text[]:=array['penalty_takers','free_for_far_right','free_for_far_left','free_for_near_right','free_for_near_left','free_against_central_wall','free_against_side_wall','corners_for_takers','corners_for_jumpers','corners_for_edge','corners_for_back','corners_against_marking','corners_against_post','corners_against_vertex','corners_against_edge','corners_against_high'];
 begin
  select * into m from public.matches where id=p_match_id for update;
  if not found or auth.uid() is null or not app_private.roster_allowed(m.season_id,true) then raise exception 'Scrittura piano non autorizzata' using errcode='42501';end if;
@@ -3280,7 +3280,7 @@ begin
   v_values:=coalesce(p_data->v_key,'[]'::jsonb);
   if jsonb_typeof(v_values)<>'array' then raise exception 'Sezione non valida: %',v_key using errcode='22023';end if;
   v_limit:=case v_key when 'penalty_takers' then 3 when 'free_against_central_wall' then 5
-   when 'free_against_side_wall' then 2 when 'corners_for_takers' then 2 when 'corners_for_edge' then 1
+   when 'free_against_side_wall' then 2 when 'corners_for_takers' then 2 when 'corners_for_jumpers' then 6 when 'corners_for_edge' then 1
    when 'free_for_far_right' then 1 when 'free_for_far_left' then 1 when 'free_for_near_right' then 1 when 'free_for_near_left' then 1 else 11 end;
   if jsonb_array_length(v_values)>v_limit or (select count(distinct value) from jsonb_array_elements_text(v_values))<>jsonb_array_length(v_values) then
    raise exception 'Troppi giocatori o duplicati nella sezione %',v_key using errcode='22023';end if;
