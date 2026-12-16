@@ -2,7 +2,7 @@
 
 **Andrea Castelli** · matricola **351276** · appello dell'**11/01/2027**
 
-Un'app Flutter per allenatori e staff di una squadra di calcio. Tiene in un solo posto la rosa, le partite, gli allenamenti e la preparazione tattica, così nessuno deve più rincorrere fogli di calcolo e messaggi. È provata su **Android** e **Web**.
+Un'app Flutter per allenatori e staff di una squadra di calcio. Tiene in un solo posto la rosa, le partite, gli allenamenti e la preparazione tattica, così nessuno deve più rincorrere fogli di calcolo e messaggi. È disponibile su **Android** e **Web**.
 
 ## Indice
 
@@ -135,10 +135,3 @@ Se scopri un errore dopo la chiusura, puoi riaprire la partita indicando un moti
 - **Storico e fotografie.** Distinta, formazione, piano tattico, cambi, valutazioni e chiusure dei registri sono salvati come versioni. All'avvio del consuntivo l'app fotografa convocati e formazione, così ciò che è successo in campo non cambia se poi si modifica la rosa.
 - **Layout adattivo.** Su telefono si naviga a schermo intero, su schermi larghi si affiancano elenco e dettaglio.
 - **Attese ed errori gestiti.** Ogni caricamento mostra l'attesa, ogni errore ha un messaggio chiaro con la possibilità di riprovare, e durante un salvataggio i controlli si disattivano.
-
-## Cose da sapere
-
-- **Dati di prova.** La società di prova contiene giocatori, partite già giocate e da giocare e sedute di allenamento, così puoi vedere ogni funzione senza partire da zero.
-- **Modifiche e fasi.** Convocati, formazione e piano si modificano solo prima della gara. Dopo l'avvio del consuntivo si lavora su gol, cartellini e cambi. Dopo la chiusura servono una riapertura e un motivo.
-- **Test.** `flutter test` verifica la logica locale: filtri e ricerca della Rosa, controllo delle bozze, funzioni di supporto delle partite e dialogo di uscita. Non coprono il database.
-- **Piattaforme.** Provata su Android e Web. Le cartelle per iOS, macOS, Windows e Linux sono quelle generate da Flutter e non sono state verificate.
