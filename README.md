@@ -31,9 +31,9 @@ L'app ha sei aree: **Rosa**, **Partite**, **Allenamenti**, **Ruoli tattici**, **
 
 Si entra con email e password e si sceglie società, gruppo e stagione. Dalla home si apre l'area che serve. In Rosa si cerca un giocatore, si filtra e si tocca una riga per aprire la scheda. In Partite si sceglie il periodo, si apre una partita e si passa da una scheda all'altra: ogni scheda ha il suo pulsante di salvataggio e mostra gli errori subito sotto. Se si cambia scheda o schermata con modifiche non salvate, l'app chiede cosa fare invece di perderle in silenzio.
 
-![Rosa su schermo largo](DOCS/screenshots/rosa-web.png)
-![Elenco delle partite](DOCS/screenshots/partite-mobile.png)
-![Capitano e piazzati](DOCS/screenshots/piazzati-mobile.png)
+![Rosa su schermo largo](docs/screenshots/rosa-web.png)
+![Elenco delle partite](docs/screenshots/partite-mobile.png)
+![Capitano e piazzati](docs/screenshots/piazzati-mobile.png)
 
 L'interfaccia si adatta allo spazio. Su telefono la rosa è un elenco di schede raggruppate per reparto e il dettaglio di una partita occupa lo schermo intero. Su schermi larghi la rosa diventa una tabella e le partite hanno l'elenco a sinistra e il dettaglio a destra.
 
@@ -67,7 +67,7 @@ I test (`flutter test`) coprono la logica locale: filtri e ricerca della Rosa, c
 Servono Flutter (Dart 3.13 o superiore) e un telefono, un emulatore Android o Chrome.
 
 ```bash
-git clone git clone https://github.com/Castelliandrea/EsameDispMobili.git
+git clone [https://github.com/Castelliandrea/EsameDispMobili.git](https://github.com/Castelliandrea/EsameDispMobili.git)
 cd EsameDispMobili
 cp .env.example .env      # su Windows: copy .env.example .env
 ```
